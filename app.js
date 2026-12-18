@@ -504,7 +504,7 @@ const Reader = {
         this.busy = true;
         const it = this.q.shift();
         try { await this.get(it); } catch (e) {}
-        await sleep(3600); // the free reader allows about 20 pages a minute
+        await sleep(3200); // the free reader allows about 20 pages a minute
         this.busy = false; this.pump();
     },
 };
