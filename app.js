@@ -272,14 +272,14 @@ const News = {
 const DOTS = '<span class="dots"><svg viewBox="0 0 19 5" fill="currentColor"><circle cx="2.5" cy="2.5" r="2"/><circle cx="9.5" cy="2.5" r="2"/><circle cx="16.5" cy="2.5" r="2"/></svg></span>';
 const CHEV = '<svg viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 7.5 7.5 1.5 13.5"/></svg>';
 const byId = new Map();
-function meta(it) { return `<div class="meta"><span>${ago(it.date)}${it.author ? ' · ' + esc(it.author) : ''}</span>${DOTS}</div>`; }
+function metaLine(it) { return `<div class="meta"><span>${ago(it.date)}${it.author ? ' · ' + esc(it.author) : ''}</span>${DOTS}</div>`; }
 const imgTag = (it, cls) => it.img ? `<img class="img ${cls || ''}" src="${esc(upgradeImg(it.img))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : '';
 function heroCard(it) {
-    return `<div class="card hero" data-id="${it.id}">${imgTag(it)}<div class="tx"><div class="wm">${wm(it.src)}</div><h3>${esc(it.title)}</h3>${meta(it)}</div></div>`;
+    return `<div class="card hero" data-id="${it.id}">${imgTag(it)}<div class="tx"><div class="wm">${wm(it.src)}</div><h3>${esc(it.title)}</h3>${metaLine(it)}</div></div>`;
 }
 function smallCard(it, opts) {
     opts = opts || {};
-    return `<div class="card small" data-id="${it.id}"><div class="row2"><div><div class="wm">${wm(it.src)}</div><h3>${esc(it.title)}</h3></div>${imgTag(it)}</div>${opts.topic && it.topic ? `<div class="topic">${esc(it.topic)}</div>` : ''}${meta(it)}</div>`;
+    return `<div class="card small" data-id="${it.id}"><div class="row2"><div><div class="wm">${wm(it.src)}</div><h3>${esc(it.title)}</h3></div>${imgTag(it)}</div>${opts.topic && it.topic ? `<div class="topic">${esc(it.topic)}</div>` : ''}${metaLine(it)}</div>`;
 }
 function buildFeed(items) {
     byId.clear(); items.forEach(i => byId.set(i.id, i));
