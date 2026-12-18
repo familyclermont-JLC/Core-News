@@ -295,7 +295,10 @@ function buildFeed(items) {
     for (let k = 0; order.some(s => bySrc[s][k]); k++) order.forEach(s => bySrc[s][k] && front.push(bySrc[s][k]));
     const take = (list, n, needImg) => {
         const out = [];
-        for (const i of list) { if (out.length >= n) break; if (used.has(i.id) || (needImg && !i.img)) continue; used.add(i.id); out.push(i); }
+        // D'abord les articles illustrés ; s'il n'y en a pas assez (certains flux français n'ont pas d'image), on complète sans image.
+        for (const strict of needImg ? [true, false] : [false]) {
+            for (const i of list) { if (out.length >= n) break; if (used.has(i.id) || (strict && !i.img)) continue; used.add(i.id); out.push(i); }
+        }
         return out;
     };
     const topic = t => pool.filter(i => i.topic === t).sort((a, b) => b.date - a.date);
