@@ -49,7 +49,7 @@ const LS = 'core';
 const DEFAULTS = {
     appearance: 'dark', settle: 2500, minLen: 7, skipCommon: true, mergeTwo: false,
     startDelay: 2500, yesDir: 'up', wordCase: 'upper', undo: true, showCount: true,
-    region: 'fr', sources: {},
+    region: 'fr', sources: {}, keys: {},
     prefetch: true, chipWords: true, welcomed: false, lastCapture: null,
     live: false, code: '', psToken: '', prefsV: 2, phone: '',
 };
@@ -808,6 +808,56 @@ function holdable(el, ms, fn) {
 }
 holdable($('n-brand'), 2000, () => show('menu'));
 
+/* ============================================================
+   Télécommande Bluetooth : la plupart se comportent comme un clavier.
+   Par défaut : flèche/page haut = glisser vers le haut, bas = vers le bas, gauche/droite = annuler.
+   Dans les réglages, chaque action peut être associée à la touche de votre choix (mode apprentissage).
+   ============================================================ */
+const KEY_ACTIONS = [['yes', 'Oui'], ['no', 'Non'], ['undo', 'Annuler la dernière réponse'], ['reset', 'Nouveau mot (après la révélation)']];
+const DEFAULT_KEYS = { up: ['ArrowUp', 'PageUp'], down: ['ArrowDown', 'PageDown'], undo: ['ArrowLeft', 'ArrowRight'] };
+const Remote = { learning: null };
+function keyLabel(k) { return ({ ArrowUp: 'Flèche haut', ArrowDown: 'Flèche bas', ArrowLeft: 'Flèche gauche', ArrowRight: 'Flèche droite', PageUp: 'Page précédente', PageDown: 'Page suivante', Enter: 'Entrée', Space: 'Espace', MediaTrackNext: 'Piste suivante', MediaTrackPrevious: 'Piste précédente', MediaPlayPause: 'Lecture/Pause' })[k] || k; }
+function remoteAction(k) {
+    const m = P.keys || {};
+    for (const a of ['yes', 'no', 'undo', 'reset']) if (m[a] === k) return a;
+    if (DEFAULT_KEYS.up.includes(k)) return P.yesDir === 'up' ? 'yes' : 'no';
+    if (DEFAULT_KEYS.down.includes(k)) return P.yesDir === 'down' ? 'yes' : 'no';
+    if (DEFAULT_KEYS.undo.includes(k)) return 'undo';
+    return null;
+}
+document.addEventListener('keydown', e => {
+    if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    const k = e.code || e.key;
+    if (Remote.learning) {
+        e.preventDefault();
+        if (k !== 'Escape') { P.keys = Object.assign({}, P.keys, { [Remote.learning]: k }); save(); toast('Touche enregistrée : ' + keyLabel(k)); }
+        Remote.learning = null; renderSettings(); return;
+    }
+    if (current !== 'feed' || !Reveal.active) return;
+    const a = remoteAction(k);
+    if (!a) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (a === 'yes') Reveal.answer(true);
+    else if (a === 'no') Reveal.answer(false);
+    else if (a === 'undo') { if (P.undo) Reveal.undo(); }
+    else if (a === 'reset') { if (Reveal.done) Reveal.clear(); }
+});
+function renderKeyRows() {
+    const el = $('key-rows'); if (!el) return;
+    el.innerHTML = KEY_ACTIONS.map(([a, t]) => {
+        const learning = Remote.learning === a, k = (P.keys || {})[a];
+        const sub = learning ? 'Appuyez maintenant sur la touche de la télécommande… (Échap pour annuler)' : k ? 'Touche : ' + keyLabel(k) : (a === 'reset' ? 'Non défini' : 'Par défaut (flèches / pages)');
+        return `<div data-tap class="row" data-key="${a}"><div class="r-main"><div class="r-title">${t}</div><div class="r-sub">${esc(sub)}</div></div></div>`;
+    }).join('');
+}
+$('key-rows').addEventListener('click', e => {
+    const r = e.target.closest('[data-key]'); if (!r) return;
+    Remote.learning = Remote.learning === r.dataset.key ? null : r.dataset.key; renderKeyRows();
+});
+$('key-reset').addEventListener('click', () => { P.keys = {}; Remote.learning = null; save(); renderSettings(); toast('Touches par défaut rétablies'); });
+
+
 $('feed-body').addEventListener('click', e => {
     if (Reveal.active) return;
     const c = e.target.closest('.card'); if (!c) return;
@@ -1026,6 +1076,7 @@ function renderSettings() {
     $('minlen-note').textContent = n >= 5 ? `Les mots de moins de ${n} lettres sont ignorés : orientez le spectateur vers un mot plus long.` : '';
     renderNewsStatus();
     renderLive();
+    renderKeyRows();
     const c = P.lastCapture;
     $('cap-box').innerHTML = c && c.words && c.words.length
         ? `<b>${c.words.length} mots</b> tirés de « ${esc(c.title)} », ${esc(ago(c.t))}<br>${c.words.map(w => `<span>${esc(w)}</span>`).join('')}`
