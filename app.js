@@ -356,15 +356,22 @@ function buildFeed(items) {
 }
 function spinner(el) { el.innerHTML = Array.from({ length: 8 }, (_, k) => `<i style="transform:rotate(${k * 45}deg);animation-delay:${(k - 8) * 0.1}s"></i>`).join(''); }
 
+// Affiche l'erreur à l'écran au lieu d'un fil vide, pour pouvoir la signaler.
+function safeBuild(items) {
+    try {
+        buildFeed(items);
+        if (!$('feed-body').querySelector('.card')) $('feed-body').insertAdjacentHTML('beforeend', '<div class="n-empty">Aucun article affichable (' + items.length + ' chargés).</div>');
+    } catch (e) { $('feed-body').innerHTML = '<div class="n-empty">Erreur d’affichage :<br>' + esc(e && e.message || e) + '</div>'; }
+}
 async function openFeed() {
     $('n-date').textContent = new Date().toLocaleDateString(LOCALE(), { day: 'numeric', month: 'long' });
     const feed = $('feed');
     if (!feed.dataset.built || !News.fresh()) {
-        if (News.items.length && (News.fresh() || !navigator.onLine)) buildFeed(News.items);
+        if (News.items.length && (News.fresh() || !navigator.onLine)) safeBuild(News.items);
         else {
             $('feed-body').innerHTML = '<div class="n-loading"><div class="spinner" id="feed-spin"></div></div>'; spinner($('feed-spin'));
-            try { buildFeed(await News.refresh(true)); }
-            catch (e) { if (News.items.length) buildFeed(News.items); else $('feed-body').innerHTML = '<div class="n-empty">Impossible de charger les articles pour le moment.<br>Vérifiez votre connexion et réessayez.</div>'; }
+            try { safeBuild(await News.refresh(true)); }
+            catch (e) { if (News.items.length) safeBuild(News.items); else $('feed-body').innerHTML = '<div class="n-empty">Impossible de charger les articles pour le moment.<br>Vérifiez votre connexion et réessayez.</div>'; }
         }
         feed.dataset.built = '1';
         feed.scrollTop = 0;
